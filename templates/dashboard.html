@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4">
+  <!-- Left Column: Add Form & Stats -->
+  <div class="col-md-4">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Add New Expense</h5>
+        <form action="/add_expense" method="POST">
+          <div class="mb-2">
+            <label class="form-label small">Title</label>
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Lunch" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Amount ($/₹)</label>
+            <input type="number" step="0.01" name="amount" class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Category</label>
+            <select name="category" class="form-select form-select-sm" required>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Rent/Bills">Rent / Bills</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Date</label>
+            <input type="date" name="date" class="form-control form-control-sm" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Add Expense</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="card bg-success text-white shadow-sm">
+      <div class="card-body text-center">
+        <h6>Total Expenditure</h6>
+        <h2 class="fw-bold mb-0">${{ "%.2f"|format(total_spent) }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Chart and Table -->
+  <div class="col-md-8">
+    <!-- Chart Box -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Category Breakdown</h5>
+        {% if totals %}
+          <div style="max-height: 260px; display: flex; justify-content: center;">
+            <canvas id="expenseChart"></canvas>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No expenses added yet to generate analytics.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent Expenses Table -->
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Expense History</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for exp in expenses %}
+              <tr>
+                <td>{{ exp.date }}</td>
+                <td>{{ exp.title }}</td>
+                <td><span class="badge bg-secondary">{{ exp.category }}</span></td>
+                <td>${{ "%.2f"|format(exp.amount) }}</td>
+                <td>
+                  <a href="/delete/{{ exp.id }}" class="btn btn-outline-danger btn-sm py-0">✕</a>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center text-muted">No expenses found.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ctx = document.getElementById('expenseChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: {{ categories | tojson }},
+        datasets: [{
+          data: {{ totals | tojson }},
+          backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false
+      }
+    });
+  }
+</script>
+{% endblock %}
